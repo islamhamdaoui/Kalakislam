@@ -1,0 +1,39 @@
+# Pings the app's /api/cron/keepalive endpoint once a day.
+#
+# Why: a Supabase Free project pauses after 7 days without activity. The endpoint itself
+# decides whether a ping is needed — it does nothing at all unless there has been no real
+# game traffic for 3 days, and even then it only inserts one row. It never touches game
+# data and does not fake players or rooms.
+#
+# Required repository secret (Settings -> Secrets and variables -> Actions):
+#   CRON_SECRET  = the same value you set in Vercel's environment variables
+# Required repository variable:
+#   APP_URL      = https://your-project.vercel.app   (or set it inline below)
+
+name: Keep the database awake
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # daily, 04:17 UTC
+  workflow_dispatch: # allow a manual run from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the keepalive endpoint
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://YOUR-PROJECT.vercel.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is not set - skipping."
+            exit 0
+          fi
+          if [ "$APP_URL" = "https://YOUR-PROJECT.vercel.app" ]; then
+            echo "APP_URL variable is not set - skipping."
+            exit 0
+          fi
+          curl -fsS -X POST "$APP_URL/api/cron/keepalive" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" -d '{}'

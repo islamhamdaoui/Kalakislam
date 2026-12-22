@@ -1,0 +1,1548 @@
+@import "tailwindcss";
+
+/* ===========================================================================
+   Tahaddi — design system
+   Light, warm, paper-like. Built for a phone held in one hand.
+
+   Direction: an editorial party-game look — off-white paper, ink-navy type,
+   one strong blue, one warm sun highlight, green for success, coral for
+   danger. No glow, no neon, no glass, no giant decorative blobs.
+
+   Everything here is plain CSS on purpose: it works in server and client
+   components alike and ships no images. Cairo is requested from Google Fonts
+   by layout.tsx with a system fallback stack, so the game still looks right
+   when the network blocks the font.
+   =========================================================================== */
+
+@theme {
+  /* Ink — the text and outline colour family ----------------------------- */
+  --color-ink-900: #101828;
+  --color-ink-800: #1d2939;
+  --color-ink-700: #344054;
+  --color-ink-600: #475467;
+  --color-ink-500: #667085;
+  --color-ink-400: #98a2b3;
+  --color-ink-300: #d0d5dd;
+  --color-ink-200: #eaecf0;
+
+  /* Paper — the surface family ------------------------------------------- */
+  --color-paper-0: #ffffff;
+  --color-paper-50: #fbfaf7;
+  --color-paper-100: #f5f3ee;
+  --color-paper-200: #ece8e0;
+  --color-paper-300: #ddd7cb;
+
+  /* Blue — the primary action colour ------------------------------------- */
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-500: #2e6ff2;
+  --color-blue-600: #1d5bd6;
+  --color-blue-700: #1849ab;
+
+  /* Sun — the highlight colour (challenger turn, scores) ---------------- */
+  --color-sun-50: #fff8ed;
+  --color-sun-100: #ffefd4;
+  --color-sun-200: #ffe0ab;
+  --color-sun-500: #f79009;
+  --color-sun-600: #dc6803;
+  --color-sun-700: #b54708;
+
+  /* Green — success, correct answers ------------------------------------- */
+  --color-leaf-50: #ecfdf3;
+  --color-leaf-100: #d1fadf;
+  --color-leaf-200: #a6f4c5;
+  --color-leaf-500: #12b76a;
+  --color-leaf-600: #039855;
+  --color-leaf-700: #027a48;
+
+  /* Coral — errors, warnings, wrong answers ----------------------------- */
+  --color-coral-50: #fef3f2;
+  --color-coral-100: #fee4e2;
+  --color-coral-200: #fecdca;
+  --color-coral-500: #f04438;
+  --color-coral-600: #d92d20;
+  --color-coral-700: #b42318;
+
+  /* Typography ----------------------------------------------------------- */
+  --font-sans: "Cairo", "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI",
+    ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Radii ---------------------------------------------------------------- */
+  --radius-card: 1.375rem;
+  --radius-tile: 1rem;
+  --radius-pill: 999px;
+
+  /* Motion --------------------------------------------------------------- */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  height: 100%;
+  /* Stop iOS from inflating type in landscape */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  /* Warm paper with one very soft light wash from the top — not a gradient
+     "look", just enough to stop the page reading as flat grey. */
+  background:
+    radial-gradient(120% 55% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    var(--color-paper-50);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* Latin digits and words inside an RTL paragraph */
+.ltr-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-sun-200);
+}
+
+/* Focus rings: visible for keyboards, quiet for touch */
+:focus-visible {
+  outline: 3px solid var(--color-blue-500);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+@layer components {
+  /* The room shell: exactly one screen tall, so a long stage (the reveal) scrolls its
+     own container instead of pushing the header and the next-round picker off the page. */
+  .app-shell-room {
+    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .reveal-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .reveal-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 33rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    padding-top: calc(0.9rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(1.75rem + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    position: relative;
+  }
+
+  @media (min-width: 640px) {
+    .app-shell {
+      padding-inline: 1.4rem;
+      gap: 1.1rem;
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     Surfaces
+     ---------------------------------------------------------------------- */
+  .card {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: var(--color-paper-0);
+    border: 1.5px solid var(--color-paper-200);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    padding: 1.05rem;
+  }
+
+  /* The one card that carries the current action (question, invite, result) */
+  .card-hero {
+    border-color: var(--color-ink-900);
+    border-width: 2px;
+    box-shadow: 0 10px 24px -18px rgba(16, 24, 40, 0.5);
+    padding: 1.2rem;
+  }
+
+  /* Quiet inset block inside a card */
+  .card-inset {
+    border-radius: var(--radius-tile);
+    background: var(--color-paper-50);
+    border: 1.5px solid var(--color-paper-200);
+    padding: 0.85rem 0.95rem;
+  }
+
+  /* ----------------------------------------------------------------------
+     Buttons — 52px tall minimum, thumb-sized
+     ---------------------------------------------------------------------- */
+  .btn {
+    --btn-bg: var(--color-paper-0);
+    --btn-fg: var(--color-ink-800);
+    --btn-border: var(--color-ink-300);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    padding: 0 1.25rem;
+    border-radius: var(--radius-tile);
+    border: 1.5px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font: inherit;
+    font-weight: 800;
+    font-size: 1rem;
+    line-height: 1.2;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    transition:
+      transform 0.12s var(--ease-out-soft),
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      opacity 0.16s ease;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    --btn-bg: var(--color-blue-500);
+    --btn-fg: #ffffff;
+    --btn-border: var(--color-blue-600);
+    box-shadow: 0 6px 14px -8px rgba(29, 91, 214, 0.85);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    --btn-bg: var(--color-blue-600);
+  }
+
+  .btn-sun {
+    --btn-bg: var(--color-sun-500);
+    --btn-fg: #ffffff;
+    --btn-border: var(--color-sun-600);
+    box-shadow: 0 6px 14px -8px rgba(220, 104, 3, 0.8);
+  }
+
+  .btn-ghost {
+    --btn-bg: transparent;
+    --btn-border: var(--color-ink-300);
+  }
+
+  .btn-ghost:active:not(:disabled) {
+    --btn-bg: var(--color-paper-100);
+  }
+
+  .btn-danger {
+    --btn-bg: var(--color-coral-50);
+    --btn-fg: var(--color-coral-700);
+    --btn-border: var(--color-coral-200);
+  }
+
+  .btn-leaf {
+    --btn-bg: var(--color-leaf-500);
+    --btn-fg: #ffffff;
+    --btn-border: var(--color-leaf-600);
+  }
+
+  .btn-sm {
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    font-size: 0.9rem;
+    border-radius: 0.85rem;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  /* ----------------------------------------------------------------------
+     Fields
+     ---------------------------------------------------------------------- */
+  .field {
+    width: 100%;
+    min-height: 3.35rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-tile);
+    background: var(--color-paper-0);
+    border: 1.5px solid var(--color-ink-300);
+    color: var(--color-ink-900);
+    font: inherit;
+    /* 16px+ keeps iOS from zooming on focus */
+    font-size: 1.05rem;
+    font-weight: 700;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .field::placeholder {
+    color: var(--color-ink-400);
+    font-weight: 600;
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--color-blue-500);
+    box-shadow: 0 0 0 4px var(--color-blue-50);
+  }
+
+  .field-code {
+    text-align: center;
+    direction: ltr;
+    letter-spacing: 0.4em;
+    padding-inline-start: 1.4rem;
+    font-size: 1.55rem;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  /* ----------------------------------------------------------------------
+     Chips / pills
+     ---------------------------------------------------------------------- */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-100);
+    border: 1.5px solid var(--color-paper-200);
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--color-ink-700);
+    white-space: nowrap;
+  }
+
+  .chip-blue {
+    background: var(--color-blue-50);
+    border-color: var(--color-blue-100);
+    color: var(--color-blue-700);
+  }
+
+  .chip-sun {
+    background: var(--color-sun-50);
+    border-color: var(--color-sun-200);
+    color: var(--color-sun-700);
+  }
+
+  .chip-leaf {
+    background: var(--color-leaf-50);
+    border-color: var(--color-leaf-200);
+    color: var(--color-leaf-700);
+  }
+
+  .chip-coral {
+    background: var(--color-coral-50);
+    border-color: var(--color-coral-200);
+    color: var(--color-coral-700);
+  }
+
+  /* ----------------------------------------------------------------------
+     Type
+     ---------------------------------------------------------------------- */
+  .h1 {
+    font-size: 1.65rem;
+    line-height: 1.3;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+  }
+
+  .h2 {
+    font-size: 1.22rem;
+    line-height: 1.4;
+    font-weight: 900;
+  }
+
+  .h3 {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 800;
+    color: var(--color-ink-800);
+  }
+
+  .muted {
+    color: var(--color-ink-500);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    font-weight: 600;
+  }
+
+  .label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--color-ink-700);
+    margin-bottom: 0.4rem;
+  }
+
+  /* ----------------------------------------------------------------------
+     Segmented choice (rounds, seconds, difficulty)
+     ---------------------------------------------------------------------- */
+  .segment {
+    min-height: 2.9rem;
+    border-radius: var(--radius-tile);
+    border: 1.5px solid var(--color-paper-300);
+    background: var(--color-paper-0);
+    color: var(--color-ink-700);
+    font: inherit;
+    font-weight: 800;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: all 0.14s var(--ease-out-soft);
+    touch-action: manipulation;
+  }
+
+  .segment:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .segment[aria-pressed="true"],
+  .segment[data-active="true"],
+  .segment-active {
+    background: var(--color-ink-900);
+    border-color: var(--color-ink-900);
+    color: #ffffff;
+  }
+
+  /* ----------------------------------------------------------------------
+     Big choice cards (voting options, category picker)
+     ---------------------------------------------------------------------- */
+  .choice {
+    width: 100%;
+    text-align: start;
+    padding: 1rem 1.05rem;
+    border-radius: var(--radius-tile);
+    border: 1.5px solid var(--color-paper-300);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-weight: 800;
+    font-size: 1.02rem;
+    line-height: 1.55;
+    cursor: pointer;
+    transition:
+      transform 0.12s var(--ease-out-soft),
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
+    touch-action: manipulation;
+  }
+
+  .choice:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .choice:disabled {
+    cursor: default;
+  }
+
+  .choice-selected {
+    border-color: var(--color-blue-500);
+    background: var(--color-blue-50);
+    box-shadow: 0 0 0 3px var(--color-blue-100);
+  }
+
+  .choice-correct {
+    border-color: var(--color-leaf-500);
+    background: var(--color-leaf-50);
+    box-shadow: 0 0 0 3px var(--color-leaf-100);
+  }
+
+  .choice-wrong {
+    border-color: var(--color-coral-200);
+    background: var(--color-coral-50);
+  }
+
+  /* ----------------------------------------------------------------------
+     Timer bar — the countdown, full width of whatever card holds it
+     ---------------------------------------------------------------------- */
+  .timer-track {
+    height: 0.6rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-200);
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--color-blue-500);
+    transition: width 0.25s linear, background-color 0.3s ease;
+  }
+
+  .timer-fill[data-urgent="true"] {
+    background: var(--color-coral-500);
+  }
+
+  /* ----------------------------------------------------------------------
+     Answer bubble (who has answered / lobby seats)
+     ---------------------------------------------------------------------- */
+  /* ----------------------------------------------------------------------
+     Player grid — compact characters for up to 15 players.
+
+     Four per row on a phone, five on a wider screen. Each cell is a square
+     avatar tile, a name, and (during a phase) a small floating label pinned
+     to the avatar's corner: green "تم" / blue "صوّت" / grey "لم يصوّت".
+     Only the avatar carries the status colour, so the grid stays calm even
+     with fifteen people in the room.
+     ---------------------------------------------------------------------- */
+  .seats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem 0.4rem;
+    padding-top: 0.5rem;
+  }
+
+  @media (min-width: 560px) {
+    .seats-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .seat-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  .seat-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 3.6rem;
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    box-shadow: 0 3px 0 0 var(--color-ink-900);
+    color: var(--color-ink-900);
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .seat-cell-me .seat-avatar {
+    background: var(--color-blue-50);
+  }
+
+  .seat-avatar-host {
+    background: var(--color-sun-100);
+  }
+
+  /* Crown: host marker on the top edge of the tile */
+  .seat-crown {
+    position: absolute;
+    top: 0.1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.62rem;
+    line-height: 1;
+    color: var(--color-sun-600);
+  }
+
+  /* Floating status label pinned to the avatar's corner */
+  .seat-tag {
+    position: absolute;
+    inset-block-end: -0.5rem;
+    inset-inline-end: -0.3rem;
+    padding: 0.1rem 0.34rem;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--color-ink-900);
+    font-size: 0.58rem;
+    font-weight: 900;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .seat-tag-ok {
+    background: var(--color-leaf-500);
+    color: #ffffff;
+  }
+
+  .seat-tag-vote {
+    background: var(--color-blue-500);
+    color: #ffffff;
+  }
+
+  .seat-tag-wait {
+    background: #ffffff;
+    color: var(--color-coral-500);
+  }
+
+  .seat-tag-off {
+    background: var(--color-paper-200);
+    color: var(--color-ink-500);
+  }
+
+  /* Host kick: tapping an avatar selects it, then this bar confirms. */
+  .seat-avatar-selected {
+    border-color: var(--color-coral-500);
+    box-shadow: 0 3px 0 0 var(--color-coral-500);
+    background: var(--color-coral-50);
+  }
+
+  .kick-confirm {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius-tile);
+    border: 1.5px solid var(--color-coral-200);
+    background: var(--color-coral-50);
+  }
+
+  /* Kick control (host, lobby only) */
+  .seat-kick {
+    position: absolute;
+    inset-block-start: -0.42rem;
+    inset-inline-start: -0.42rem;
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--color-ink-900);
+    background: var(--color-coral-500);
+    color: #ffffff;
+    font-size: 0.62rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .seat-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--color-ink-700);
+  }
+
+  .seat-score {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: var(--color-ink-900);
+  }
+
+  .seat-dot {
+    width: 0.36rem;
+    height: 0.36rem;
+  }
+
+  .seat-me-tag {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--color-blue-600);
+  }
+
+  .seat {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius-tile);
+    background: var(--color-paper-50);
+    border: 1.5px solid var(--color-paper-200);
+  }
+
+  .seat-me {
+    background: var(--color-blue-50);
+    border-color: var(--color-blue-200);
+  }
+
+  .seat-host {
+    background: var(--color-sun-50);
+    border-color: var(--color-sun-200);
+  }
+
+  .avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: var(--color-ink-900);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .avatar-sm {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.72rem;
+    border-radius: 0.6rem;
+  }
+
+  /* Small connection dot */
+  .dot-live {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--color-leaf-500);
+  }
+
+  .dot-off {
+    background: var(--color-ink-300);
+  }
+
+  /* ======================================================================
+     Game layer — for the title screen and the join screen.
+
+     These shapes are deliberately chunky: thick ink outlines, flat colour
+     fills, a hard (non-blurred) shadow that the button physically steps
+     into when pressed. That is what makes a screen read as a phone game
+     instead of a web form.
+     ====================================================================== */
+
+  /* One full-height screen, no page scroll. Content is split top/bottom so
+     the actions sit in the thumb zone. */
+  .game-screen {
+    position: relative;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+    padding: calc(0.7rem + env(safe-area-inset-top, 0px)) 1.15rem
+      calc(1.2rem + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Halftone paper: a game-board texture rather than a blank page. */
+  .dot-field {
+    background-image: radial-gradient(var(--color-paper-300) 1.15px, transparent 1.2px);
+    background-size: 15px 15px;
+    background-position: center;
+  }
+
+  /* Flat colour panel with an ink outline and a hard drop shadow. */
+  .panel {
+    border-radius: 2rem;
+    border: 3px solid var(--color-ink-900);
+    box-shadow: 0 8px 0 0 var(--color-ink-900);
+    padding: 1.45rem 1.25rem;
+  }
+
+  .panel-blue {
+    background: var(--color-blue-500);
+    color: #ffffff;
+  }
+
+  .panel-sun {
+    background: var(--color-sun-500);
+    color: #ffffff;
+  }
+
+  .panel-paper {
+    background: var(--color-paper-0);
+  }
+
+  /* ---- chunky game buttons ------------------------------------------- */
+  .btn-game {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 4.35rem;
+    padding: 0 1.25rem;
+    border-radius: 1.4rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-size: 1.22rem;
+    font-weight: 900;
+    line-height: 1.15;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    box-shadow: 0 7px 0 0 var(--color-ink-900);
+    transition:
+      transform 0.09s var(--ease-out-soft),
+      box-shadow 0.09s var(--ease-out-soft),
+      background-color 0.16s ease,
+      opacity 0.16s ease;
+  }
+
+  .btn-game:active:not(:disabled) {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 0 var(--color-ink-900);
+  }
+
+  .btn-game:disabled {
+    opacity: 0.45;
+    box-shadow: 0 7px 0 0 var(--color-ink-900);
+    cursor: not-allowed;
+  }
+
+  .btn-game-primary {
+    background: var(--color-blue-500);
+    color: #ffffff;
+  }
+
+  .btn-game-sun {
+    background: var(--color-sun-500);
+    color: #ffffff;
+  }
+
+  .btn-game-sm {
+    min-height: 3.5rem;
+    font-size: 1.02rem;
+    border-radius: 1.1rem;
+    box-shadow: 0 5px 0 0 var(--color-ink-900);
+  }
+
+  .btn-game-sm:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 0 var(--color-ink-900);
+  }
+
+  /* Square icon button (gear, close…) */
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    box-shadow: 0 4px 0 0 var(--color-ink-900);
+    cursor: pointer;
+    transition:
+      transform 0.09s var(--ease-out-soft),
+      box-shadow 0.09s var(--ease-out-soft);
+    touch-action: manipulation;
+  }
+
+  .icon-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 0 var(--color-ink-900);
+  }
+
+  /* ---- the title block ------------------------------------------------ */
+  .hero-tile {
+    display: grid;
+    place-items: center;
+    width: 6.4rem;
+    height: 6.4rem;
+    border-radius: 1.9rem;
+    background: var(--color-paper-0);
+    border: 3px solid var(--color-ink-900);
+    box-shadow: 0 7px 0 0 var(--color-ink-900);
+    color: var(--color-ink-900);
+    font-size: 3.9rem;
+    font-weight: 900;
+    line-height: 1;
+    transform: rotate(-6deg);
+  }
+
+  .hero-badge {
+    position: absolute;
+    inset-block-start: -0.7rem;
+    inset-inline-start: -0.85rem;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-leaf-500);
+    border: 3px solid var(--color-ink-900);
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .wordmark {
+    font-size: 3.4rem;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---- bottom sheet --------------------------------------------------- */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(16, 24, 40, 0.5);
+    animation: fade-in 0.18s ease both;
+  }
+
+  .sheet {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 41;
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper-50);
+    border: 3px solid var(--color-ink-900);
+    border-block-end: 0;
+    border-start-start-radius: 1.9rem;
+    border-start-end-radius: 1.9rem;
+    padding: 0.7rem 1.15rem calc(1.3rem + var(--safe-bottom));
+    animation: sheet-up 0.26s var(--ease-out-soft) both;
+  }
+
+  /* The primary action stays pinned to the bottom of the sheet while the list
+     scrolls behind it. */
+  .sheet-footer {
+    position: sticky;
+    inset-block-end: calc(-1.3rem - var(--safe-bottom));
+    margin-inline: -1.15rem;
+    padding: 0.9rem 1.15rem calc(1rem + var(--safe-bottom));
+    background: linear-gradient(
+      to top,
+      var(--color-paper-50) 68%,
+      rgba(251, 250, 247, 0)
+    );
+  }
+
+  .sheet-grip {
+    flex: none;
+    width: 3rem;
+    height: 0.32rem;
+    margin: 0 auto;
+    border-radius: var(--radius-pill);
+    background: var(--color-ink-300);
+  }
+
+  /* ---- chunky option chip (settings) ---------------------------------- */
+  .pick {
+    min-height: 3.6rem;
+    border-radius: 1.15rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-weight: 900;
+    font-size: 1.05rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 0 0 var(--color-ink-900);
+    transition:
+      transform 0.09s var(--ease-out-soft),
+      box-shadow 0.09s var(--ease-out-soft),
+      background-color 0.14s ease;
+  }
+
+  .pick:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 0 var(--color-ink-900);
+  }
+
+  .pick[aria-pressed="true"] {
+    background: var(--color-blue-500);
+    color: #ffffff;
+  }
+
+  .pick:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .pick-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    text-align: start;
+    min-height: 3.5rem;
+  }
+
+  /* Game-style inputs: same ink outline + hard shadow as the buttons. */
+  .game-field {
+    width: 100%;
+    min-height: 4.1rem;
+    padding: 0 1.15rem;
+    border-radius: 1.25rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 900;
+    box-shadow: 0 5px 0 0 var(--color-ink-900);
+    transition: box-shadow 0.12s var(--ease-out-soft), border-color 0.12s ease;
+  }
+
+  .game-field::placeholder {
+    color: var(--color-ink-300);
+    font-weight: 800;
+  }
+
+  .game-field:focus {
+    outline: none;
+    border-color: var(--color-blue-500);
+    box-shadow: 0 5px 0 0 var(--color-blue-500);
+  }
+
+  .game-field-code {
+    text-align: center;
+    direction: ltr;
+    letter-spacing: 0.36em;
+    padding-inline-start: 1.3rem;
+    font-size: 1.95rem;
+    min-height: 5.2rem;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: var(--color-ink-700);
+    letter-spacing: 0.01em;
+  }
+
+  /* ======================================================================
+     Lobby chat — a compact floating panel, bottom-anchored.
+
+     Rules it obeys: it never covers the room code, the QR or the start
+     button; the message list scrolls inside a bounded height; the input
+     stays pinned at the bottom; collapsed state is a small button with an
+     unread badge. Same ink outline + hard shadow as the rest of the game.
+     ====================================================================== */
+  .chat-layer {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    pointer-events: none;
+    padding: 0 1rem calc(0.9rem + var(--safe-bottom));
+  }
+
+  .chat-layer > * {
+    pointer-events: auto;
+  }
+
+  /* Bottom breathing room for the floating chat button: keeps the last lobby row
+     (settings, late-join) scrollable above it instead of hidden underneath. */
+  .chat-spacer {
+    height: 4.6rem;
+    flex: none;
+    pointer-events: none;
+  }
+
+  .chat-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.1rem;
+    padding: 0 1.15rem;
+    border-radius: 1.15rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-size: 0.98rem;
+    font-weight: 900;
+    box-shadow: 0 5px 0 0 var(--color-ink-900);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      transform 0.12s var(--ease-out-soft),
+      box-shadow 0.12s var(--ease-out-soft),
+      opacity 0.16s ease;
+  }
+
+  .chat-toggle:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 0 var(--color-ink-900);
+  }
+
+  .chat-toggle:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .chat-toggle-hidden {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    pointer-events: none;
+  }
+
+  .chat-badge {
+    display: grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.32rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-coral-500);
+    border: 2.5px solid var(--color-ink-900);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 900;
+    line-height: 1;
+    transform: translateY(-0.55rem);
+    margin-inline-start: -0.25rem;
+  }
+
+  .chat-panel {
+    width: 100%;
+    max-width: 28rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.6rem;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    box-shadow: 0 7px 0 0 var(--color-ink-900);
+    transform-origin: bottom center;
+    transition:
+      opacity 0.18s ease,
+      transform 0.22s var(--ease-out-soft),
+      visibility 0.22s;
+  }
+
+  .chat-panel-closed {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.97);
+    pointer-events: none;
+    /* keep the layout out of the way when hidden */
+    height: 0;
+    margin-bottom: -0.6rem;
+  }
+
+  .chat-panel-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.6rem 0.7rem 0.6rem 0.95rem;
+    background: var(--color-paper-50);
+    border-bottom: 2.5px solid var(--color-ink-900);
+  }
+
+  .chat-head-icon {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.7rem;
+    background: var(--color-blue-50);
+    border: 2px solid var(--color-ink-900);
+    font-size: 1rem;
+  }
+
+  .chat-close {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.7rem;
+    border: 2.5px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font-size: 0.85rem;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* Shrinks to fit a short conversation, capped so it never grows over the lobby.
+     The cap is small (about five messages) so opening the panel covers as little of
+     the room code, QR and roster as possible on a phone. */
+  .chat-scroll {
+    min-height: 4.25rem;
+    max-height: min(38dvh, 18rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper-50);
+    padding: 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .chat-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    align-self: flex-start;
+    max-width: 86%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 1rem 1rem 1rem 0.35rem;
+    background: var(--color-paper-0);
+    border: 2px solid var(--color-paper-200);
+    animation: rise-in 0.22s var(--ease-out-soft) both;
+  }
+
+  .chat-bubble-mine {
+    align-self: flex-end;
+    background: var(--color-blue-50);
+    border-color: var(--color-blue-100);
+    border-radius: 1rem 1rem 0.35rem 1rem;
+  }
+
+  .chat-sender {
+    font-size: 0.72rem;
+    font-weight: 900;
+    color: var(--color-blue-700);
+  }
+
+  .chat-body {
+    font-size: 0.94rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--color-ink-900);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .chat-time {
+    font-size: 0.64rem;
+    font-weight: 800;
+    color: var(--color-ink-400);
+    opacity: 0.85;
+  }
+
+  /* Input row stays pinned at the bottom of the panel. */
+  .chat-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.7rem 0.7rem;
+    background: var(--color-paper-0);
+    border-top: 2.5px solid var(--color-ink-900);
+  }
+
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.9rem;
+    padding: 0 0.8rem;
+    border-radius: 0.9rem;
+    border: 2.5px solid var(--color-ink-900);
+    background: var(--color-paper-0);
+    color: var(--color-ink-900);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .chat-input::placeholder {
+    color: var(--color-ink-400);
+    font-weight: 600;
+  }
+
+  .chat-input:focus {
+    outline: none;
+    border-color: var(--color-blue-500);
+  }
+
+  .chat-send {
+    flex: none;
+    min-height: 2.9rem;
+    padding: 0 0.95rem;
+    border-radius: 0.9rem;
+    border: 2.5px solid var(--color-ink-900);
+    background: var(--color-blue-500);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 900;
+    box-shadow: 0 4px 0 0 var(--color-ink-900);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .chat-send:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 0 var(--color-ink-900);
+  }
+
+  .chat-send:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat-panel,
+    .chat-toggle,
+    .chat-bubble {
+      transition: none;
+      animation: none;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Animations — a short list, each one meaning something
+   -------------------------------------------------------------------------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  62% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes seat-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.96) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes count-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bobbing {
+  0%, 100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
+
+@keyframes score-tick {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  60% {
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-rise {
+  animation: rise-in 0.34s var(--ease-out-soft) both;
+}
+
+.animate-pop {
+  animation: pop-in 0.34s var(--ease-spring) both;
+}
+
+.animate-seat {
+  animation: seat-in 0.3s var(--ease-out-soft) both;
+}
+
+.animate-stamp {
+  animation: stamp 0.42s var(--ease-spring) both;
+}
+
+.animate-score {
+  animation: count-up 0.3s var(--ease-out-soft) both;
+}
+
+.animate-drift {
+  animation: drift 2.4s ease-in-out infinite;
+}
+
+.animate-bob {
+  animation: bobbing 3.4s ease-in-out infinite;
+}
+
+.animate-score-tick {
+  animation: score-tick 0.4s var(--ease-spring) both;
+}
+
+/* Stagger helper: set --i on the element */
+.stagger {
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Loading skeleton */
+.skeleton {
+  border-radius: 0.9rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-paper-100) 25%,
+    var(--color-paper-200) 37%,
+    var(--color-paper-100) 63%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* "Waiting…" dots */
+.dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-ink-400);
+  animation: pulse-dot 1.3s infinite ease-in-out;
+}
+.dot:nth-child(2) { animation-delay: 0.18s; }
+.dot:nth-child(3) { animation-delay: 0.36s; }
+
+/* Reduced motion: keep the game calm for users who ask for it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
